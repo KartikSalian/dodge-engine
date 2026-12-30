@@ -42,4 +42,4 @@ change("default-bookmarks.html", r"(<h1[^>]*>[^<]*</h1>\s*).*?(</body>)", r"\1<d
 # Dodge has no accounts and no Sync: nothing that speaks of them, not even that they are missing.
 change("preferences.ftl", r"(account-sync-section =\n    \.heading = )Account and sync", r"\1General")
 change("preferences.ftl", r"(pane-account-sync-title2 = )Account and sync(\n    \.title = )Account and sync", r"\1General\2General")
-change("account-sync.mjs", r"(accountDisabled: \{\s*hidden: )accountsEnabled", r"\1true")
+change("account-sync.mjs", r"(accountDisabled: \{[^{}]*?\bhidden: )accountsEnabled", r"\1true")
