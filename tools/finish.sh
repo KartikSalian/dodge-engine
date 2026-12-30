@@ -22,6 +22,10 @@ x86_64-w64-mingw32-gcc -shared -nostdlib "$work/donor.o" -o "$work/donor.dll"
 WINEDEBUG=-all wine "$(winepath -w "$work/rebrand.exe")" "$(winepath -w "$root/dodge.exe")" "$(winepath -w "$work/donor.dll")"
 # Dodge's own settings folder, away from any Firefox. "Name" stays: it is what websites are told, and Google needs it.
 sed -e 's/^Vendor=.*/Vendor=Dodge/' -e 's/^CodeName=.*/CodeName=Dodge/' "$root/application.ini" > "$root/browser/application.ini"
+# Dodge's own part is added to this archive later. Mozilla's special order of files in it can only be read, not added to, so make it an ordinary one.
+mkdir "$work/omni" && (unzip -q "$root/browser/omni.ja" -d "$work/omni" 2> /dev/null || true)
+[ "$(find "$work/omni" -type f | wc -l)" -gt 1000 ]
+rm "$root/browser/omni.ja" && (cd "$work/omni" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | zip -q -X -0 -@ "$root/browser/omni.ja") && rm -rf "$work/omni"
 python3 check.py "$root"
 mkdir -p "$(dirname "$out")"; rm -f "$out"
 mv "$root" "$work/engine"
