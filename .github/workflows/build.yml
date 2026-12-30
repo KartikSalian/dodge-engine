@@ -1,0 +1,39 @@
+name: Engine for Windows
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: engine, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: dodge }
+      - name: Make room
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - name: Get the source
+        run: git clone --depth 300 --single-branch -b "$(cat dodge/version.txt)" https://github.com/mozilla-firefox/firefox src
+      - name: Our name and pictures
+        run: |
+          pip install --break-system-packages pillow || pip install pillow
+          python3 dodge/apply.py src
+          cp dodge/mozconfig src/mozconfig
+      - name: Tools
+        working-directory: src
+        run: ./mach --no-interactive bootstrap --application-choice "Firefox for Desktop Artifact Mode"
+      - name: Build
+        working-directory: src
+        run: ./mach build
+      - name: Package
+        working-directory: src
+        run: ./mach package && ls -la obj-dodge/dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine
+          path: |
+            src/obj-dodge/dist/*.zip
+            src/obj-dodge/config.log
+          if-no-files-found: warn
