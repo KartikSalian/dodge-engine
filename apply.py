@@ -44,3 +44,16 @@ names = source / "toolkit/locales/en-US/toolkit/branding/brandings.ftl"
 text = names.read_text(encoding="utf-8")
 text = re.sub(r"= Firefox (View|Home|Labs|Suggest|Screenshots|Translations|Profiler)\b", r"= Dodge \1", text)
 names.write_text(text, encoding="utf-8")
+
+# Dodge's own part is started from inside the browser, early, before the first window.
+shutil.copy(here / "source/DodgeStart.sys.mjs", source / "browser/modules/DodgeStart.sys.mjs")
+
+def edit(file, old, new):
+    text = (source / file).read_text(encoding="utf-8")
+    if text.count(old) != 1:
+        sys.exit(f"{file} has changed: {old!r} is there {text.count(old)} times")
+    (source / file).write_text(text.replace(old, new), encoding="utf-8")
+
+edit("browser/modules/moz.build", '    "Dedupe.sys.mjs",\n', '    "Dedupe.sys.mjs",\n    "DodgeStart.sys.mjs",\n')
+line = "category browser-before-ui-startup resource:///modules/BuiltInThemes.sys.mjs BuiltInThemes.maybeInstallActiveBuiltInTheme\n"
+edit("browser/components/BrowserComponents.manifest", line, line + "category browser-before-ui-startup resource:///modules/DodgeStart.sys.mjs DodgeStart.start\n")

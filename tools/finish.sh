@@ -2,8 +2,8 @@
 # finish.sh PACKAGE OUT: takes the packaged browser apart, removes what Dodge does not use, and puts Dodge's name and icon
 # into the program. Stops with an error if anything called Firefox is left where a user would see it.
 set -euo pipefail
-cd "$(dirname "$0")"
 package=$(realpath "$1"); out=$(realpath -m "$2"); work=$(mktemp -d)
+cd "$(dirname "$0")"
 unzip -q "$package" -d "$work"
 root="$work/firefox"
 version=$(sed -n 's/^Version=//p' "$root/application.ini")
