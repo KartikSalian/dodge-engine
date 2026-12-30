@@ -35,8 +35,9 @@ for part in . browser; do
   rm "$root/$part/omni.ja" && (cd "$work/omni/$part.d" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | zip -q -X -0 -@ "$root/$part/omni.ja")
 done
 rm -rf "$work/omni"
-cp "$root/browser/blank.pdf" "$root/browser/confused_fox.pdf"
-python3 -c 'import sys; from PIL import Image; Image.new("P", (1, 1)).save(sys.argv[1])' "$root/browser/components/shell/assets/kit.gif"
+[ ! -f "$root/browser/confused_fox.pdf" ] || cp "$root/browser/blank.pdf" "$root/browser/confused_fox.pdf"
+kit="$root/browser/components/shell/assets/kit.gif" # Not in every version.
+[ ! -f "$kit" ] || python3 -c 'import sys; from PIL import Image; Image.new("P", (1, 1)).save(sys.argv[1])' "$kit"
 python3 check.py "$root"
 mkdir -p "$(dirname "$out")"; rm -f "$out"
 mv "$root" "$work/engine"
