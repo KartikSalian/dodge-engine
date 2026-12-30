@@ -22,10 +22,19 @@ x86_64-w64-mingw32-gcc -shared -nostdlib "$work/donor.o" -o "$work/donor.dll"
 WINEDEBUG=-all wine "$(winepath -w "$work/rebrand.exe")" "$(winepath -w "$root/dodge.exe")" "$(winepath -w "$work/donor.dll")"
 # Dodge's own settings folder, away from any Firefox. "Name" stays: it is what websites are told, and Google needs it.
 sed -e 's/^Vendor=.*/Vendor=Dodge/' -e 's/^CodeName=.*/CodeName=Dodge/' "$root/application.ini" > "$root/browser/application.ini"
-# Dodge's own part is added to this archive later. Mozilla's special order of files in it can only be read, not added to, so make it an ordinary one.
-mkdir "$work/omni" && (unzip -q "$root/browser/omni.ja" -d "$work/omni" 2> /dev/null || true)
-[ "$(find "$work/omni" -type f | wc -l)" -gt 1000 ]
-rm "$root/browser/omni.ja" && (cd "$work/omni" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | zip -q -X -0 -@ "$root/browser/omni.ja") && rm -rf "$work/omni"
+# Mozilla's archives, without the fox. They come back as ordinary ones: Mozilla's special order of files could not be added to,
+# and Dodge's own part goes in later.
+for part in . browser; do
+  mkdir -p "$work/omni/$part.d" && (unzip -q "$root/$part/omni.ja" -d "$work/omni/$part.d" 2> /dev/null || true)
+  [ "$(find "$work/omni/$part.d" -type f | wc -l)" -gt 1000 ]
+done
+python3 pictures.py ../branding/logo.svg ../branding/logo.png "$work/omni"
+for part in . browser; do
+  rm "$root/$part/omni.ja" && (cd "$work/omni/$part.d" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | zip -q -X -0 -@ "$root/$part/omni.ja")
+done
+rm -rf "$work/omni"
+cp "$root/browser/blank.pdf" "$root/browser/confused_fox.pdf"
+python3 -c 'import sys; from PIL import Image; Image.new("P", (1, 1)).save(sys.argv[1])' "$root/browser/components/shell/assets/kit.gif"
 python3 check.py "$root"
 mkdir -p "$(dirname "$out")"; rm -f "$out"
 mv "$root" "$work/engine"
