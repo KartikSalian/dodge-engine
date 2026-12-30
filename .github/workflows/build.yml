@@ -64,7 +64,7 @@ jobs:
       - name: Finish
         run: |
           pip install --break-system-packages pillow || pip install pillow
-          sudo apt-get install -yq osslsigncode p7zip-full mingw-w64 wine
+          sudo apt-get update -q; sudo apt-get install -yq --fix-missing osslsigncode p7zip-full mingw-w64 wine
           dodge/tools/finish.sh package/engine.zip out/engine.7z
           cd out && sha256sum engine.7z | tee engine.7z.sha256
       - name: Put it on a release
