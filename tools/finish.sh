@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 unzip -q "$package" -d "$work"
 root="$work/firefox"
 version=$(sed -n 's/^Version=//p' "$root/application.ini")
-IFS=. read -r a b c <<< "$version.0.0"
+IFS=. read -r a b c _ <<< "$version.0.0"
 cd "$root"
 # Reports to Mozilla, Mozilla's updater and what only Firefox's own installer needs. Dodge brings its own.
 rm -rf crashreporter.exe crashhelper.exe crashreporter.ini pingsender.exe updater.exe updater.ini update-settings.ini maintenanceservice*.exe default-browser-agent.exe defaultagent*.ini \
@@ -15,7 +15,7 @@ rm -rf crashreporter.exe crashhelper.exe crashreporter.ini pingsender.exe update
 mv firefox.exe dodge.exe
 cd - > /dev/null
 # The signature says "Mozilla" and is about the untouched file, so it goes too.
-osslsigncode remove-signature -in "$root/dodge.exe" -out "$work/bare.exe" && mv "$work/bare.exe" "$root/dodge.exe" || true
+osslsigncode remove-signature -in "$root/dodge.exe" -out "$work/bare.exe" > /dev/null 2>&1 && mv "$work/bare.exe" "$root/dodge.exe" || true
 x86_64-w64-mingw32-gcc -O2 -Wall -municode rebrand.c -o "$work/rebrand.exe"
 x86_64-w64-mingw32-windres -c 65001 -DVNUM="$a,$b,$c,0" -DVTEXT="\\\"$version\\\"" donor.rc -O coff -o "$work/donor.o"
 x86_64-w64-mingw32-gcc -shared -nostdlib "$work/donor.o" -o "$work/donor.dll"

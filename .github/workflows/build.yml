@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { path: dodge }
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: built
         with:
           path: package
@@ -48,6 +48,11 @@ jobs:
           ls -la obj-dodge/dist
           unzip -tq obj-dodge/dist/firefox-*.win64.zip
           mkdir -p ../package && cp obj-dodge/dist/firefox-*.win64.zip ../package/engine.zip
+      - uses: actions/cache/save@v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: package
+          key: ${{ steps.built.outputs.cache-primary-key }}
       - name: Finish
         run: |
           sudo apt-get install -yq osslsigncode p7zip-full mingw-w64 wine
