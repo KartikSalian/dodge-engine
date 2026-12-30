@@ -39,3 +39,7 @@ def change(name, pattern, new):
 change("onboarding.ftl", r", backed by the Mozilla Foundation\. With your support, we’re working to make", ". It helps to make")
 change("certError.ftl", r"is backed by the non-profit Mozilla, which administers", "uses the store of the non-profit Mozilla, which administers")
 change("default-bookmarks.html", r"(<h1[^>]*>[^<]*</h1>\s*).*?(</body>)", r"\1<dl><p></dl>\n\2")
+# Dodge has no accounts and no Sync: nothing that speaks of them, not even that they are missing.
+change("preferences.ftl", r"(account-sync-section =\n    \.heading = )Account and sync", r"\1General")
+change("preferences.ftl", r"(pane-account-sync-title2 = )Account and sync(\n    \.title = )Account and sync", r"\1General\2General")
+change("account-sync.mjs", r"(accountDisabled: \{\s*hidden: )accountsEnabled", r"\1true")
