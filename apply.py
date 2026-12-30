@@ -54,6 +54,13 @@ def edit(file, old, new):
         sys.exit(f"{file} has changed: {old!r} is there {text.count(old)} times")
     (source / file).write_text(text.replace(old, new), encoding="utf-8")
 
-edit("browser/modules/moz.build", '    "Dedupe.sys.mjs",\n', '    "Dedupe.sys.mjs",\n    "DodgeStart.sys.mjs",\n')
+# The list of modules has to stay in the order of the alphabet, and it differs between versions.
+listing = source / "browser/modules/moz.build"
+text = listing.read_text(encoding="utf-8")
+found = re.search(r'EXTRA_JS_MODULES \+= \[\n((?:    "[^"\n]+",\n)+)\]', text)
+if not found:
+    sys.exit("browser/modules/moz.build has changed: no list of modules")
+names = sorted([*found[1].splitlines(), '    "DodgeStart.sys.mjs",'], key=str.lower)
+listing.write_text(text[:found.start(1)] + "\n".join(names) + "\n" + text[found.end(1):], encoding="utf-8")
 line = "category browser-before-ui-startup resource:///modules/BuiltInThemes.sys.mjs BuiltInThemes.maybeInstallActiveBuiltInTheme\n"
 edit("browser/components/BrowserComponents.manifest", line, line + "category browser-before-ui-startup resource:///modules/DodgeStart.sys.mjs DodgeStart.start\n")
