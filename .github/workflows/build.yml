@@ -15,7 +15,7 @@ jobs:
         id: built
         with:
           path: package
-          key: engine-${{ hashFiles('dodge/version.txt', 'dodge/apply.py', 'dodge/mozconfig', 'dodge/branding/**', 'dodge/source/**') }}
+          key: engine-${{ secrets.SAFE_BROWSING_KEY && 'safe' || 'nokey' }}-${{ hashFiles('dodge/version.txt', 'dodge/apply.py', 'dodge/mozconfig', 'dodge/branding/**', 'dodge/source/**') }}
       - name: Make room
         if: steps.built.outputs.cache-hit != 'true'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
@@ -24,10 +24,18 @@ jobs:
         run: git clone --depth 300 --single-branch -b "$(cat dodge/version.txt)" https://github.com/mozilla-firefox/firefox src
       - name: Our name and pictures
         if: steps.built.outputs.cache-hit != 'true'
+        env: { KEY: "${{ secrets.SAFE_BROWSING_KEY }}" }
         run: |
           pip install --break-system-packages pillow || pip install pillow
           python3 dodge/apply.py src
           cp dodge/mozconfig src/mozconfig
+          # Google's list of dangerous sites needs a key of our own (repository secret SAFE_BROWSING_KEY).
+          if [ -n "$KEY" ]; then
+            printf %s "$KEY" > "$RUNNER_TEMP/key"
+            echo "ac_add_options --with-google-safebrowsing-api-keyfile=$RUNNER_TEMP/key" >> src/mozconfig
+          else
+            echo "::warning::No SAFE_BROWSING_KEY: this engine cannot warn about dangerous sites. Do not give it to anyone."
+          fi
       - name: Tools
         if: steps.built.outputs.cache-hit != 'true'
         working-directory: src
