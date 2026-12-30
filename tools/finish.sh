@@ -1,0 +1,30 @@
+#!/bin/bash
+# finish.sh PACKAGE OUT: takes the packaged browser apart, removes what Dodge does not use, and puts Dodge's name and icon
+# into the program. Stops with an error if anything called Firefox is left where a user would see it.
+set -euo pipefail
+cd "$(dirname "$0")"
+package=$(realpath "$1"); out=$(realpath -m "$2"); work=$(mktemp -d)
+unzip -q "$package" -d "$work"
+root="$work/firefox"
+version=$(sed -n 's/^Version=//p' "$root/application.ini")
+IFS=. read -r a b c <<< "$version.0.0"
+cd "$root"
+# Reports to Mozilla, Mozilla's updater and what only Firefox's own installer needs. Dodge brings its own.
+rm -rf crashreporter.exe crashhelper.exe crashreporter.ini pingsender.exe updater.exe updater.ini update-settings.ini maintenanceservice*.exe default-browser-agent.exe defaultagent*.ini \
+  private_browsing.exe private_browsing.VisualElementsManifest.xml firefox.VisualElementsManifest.xml desktop-launcher uninstall installation_telemetry.json removed-files precomplete postSigningData ./*.sig browser/VisualElements browser/features/*.sig
+mv firefox.exe dodge.exe
+cd - > /dev/null
+# The signature says "Mozilla" and is about the untouched file, so it goes too.
+osslsigncode remove-signature -in "$root/dodge.exe" -out "$work/bare.exe" && mv "$work/bare.exe" "$root/dodge.exe" || true
+x86_64-w64-mingw32-gcc -O2 -Wall -municode rebrand.c -o "$work/rebrand.exe"
+x86_64-w64-mingw32-windres -c 65001 -DVNUM="$a,$b,$c,0" -DVTEXT="\\\"$version\\\"" donor.rc -O coff -o "$work/donor.o"
+x86_64-w64-mingw32-gcc -shared -nostdlib "$work/donor.o" -o "$work/donor.dll"
+WINEDEBUG=-all wine "$(winepath -w "$work/rebrand.exe")" "$(winepath -w "$root/dodge.exe")" "$(winepath -w "$work/donor.dll")"
+# Dodge's own settings folder, away from any Firefox. "Name" stays: it is what websites are told, and Google needs it.
+sed -e 's/^Vendor=.*/Vendor=Dodge/' -e 's/^CodeName=.*/CodeName=Dodge/' "$root/application.ini" > "$root/browser/application.ini"
+python3 check.py "$root"
+mkdir -p "$(dirname "$out")"; rm -f "$out"
+mv "$root" "$work/engine"
+(cd "$work" && 7z a -t7z -mx=9 -ms=on -bso0 -bsp0 "$out" engine)
+ls -l "$out"; du -sh "$work/engine"
+rm -rf "$work"
