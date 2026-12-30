@@ -31,7 +31,16 @@ for file in sorted(brand.rglob("*")):
     elif kind in {".sh", ".ftl", ".properties", ".js", ".nsi", ".nsh", ".dtd"}:
         text = file.read_text(encoding="utf-8")
         text = text.replace("MOZ_MACBUNDLE_ID=nightlyunofficial", "MOZ_MACBUNDLE_ID=dodge")
-        text = re.sub(r"\b(Firefox )?Nightly\b", "Dodge", text)
+        text = re.sub(r"\b(Firefox )?Nightly\b|Mozilla Developer Preview", "Dodge", text)
+        text = re.sub(r"(-brand-product-name = )Firefox", r"\1Dodge", text)
+        text = re.sub(r"(-vendor-short-name = )Mozilla", r"\1Dodge", text)
+        text = re.sub(r'(CompanyName +)"mozilla.org"', r'\1"Dodge"', text)
         text = text.replace("https://nightly.mozilla.org", "https://github.com/KartikSalian/dodge")
         file.write_text(text, encoding="utf-8")
     print("branded", file.relative_to(brand))
+
+# Parts of the browser that Mozilla named after Firefox. Mozilla's own services (Monitor, Relay, VPN) keep their names.
+names = source / "toolkit/locales/en-US/toolkit/branding/brandings.ftl"
+text = names.read_text(encoding="utf-8")
+text = re.sub(r"= Firefox (View|Home|Labs|Suggest|Screenshots|Translations|Profiler)\b", r"= Dodge \1", text)
+names.write_text(text, encoding="utf-8")

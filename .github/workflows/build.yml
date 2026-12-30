@@ -22,7 +22,10 @@ jobs:
           cp dodge/mozconfig src/mozconfig
       - name: Tools
         working-directory: src
-        run: ./mach --no-interactive bootstrap --application-choice "Firefox for Desktop Artifact Mode"
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq wine64 nsis
+          command -v wine64 wine || sudo ln -s "$(ls /usr/lib/wine/wine64 | head -1)" /usr/local/bin/wine64
+          ./mach --no-interactive bootstrap --application-choice "Firefox for Desktop Artifact Mode"
       - name: Build
         working-directory: src
         run: ./mach build
