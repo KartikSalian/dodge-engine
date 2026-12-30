@@ -20,8 +20,10 @@ x86_64-w64-mingw32-gcc -O2 -Wall -municode rebrand.c -o "$work/rebrand.exe"
 x86_64-w64-mingw32-windres -c 65001 -DVNUM="$a,$b,$c,0" -DVTEXT="\\\"$version\\\"" donor.rc -O coff -o "$work/donor.o"
 x86_64-w64-mingw32-gcc -shared -nostdlib "$work/donor.o" -o "$work/donor.dll"
 WINEDEBUG=-all wine "$(winepath -w "$work/rebrand.exe")" "$(winepath -w "$root/dodge.exe")" "$(winepath -w "$work/donor.dll")"
-# Dodge's own settings folder, away from any Firefox. "Name" stays: it is what websites are told, and Google needs it.
-sed -e 's/^Vendor=.*/Vendor=Dodge/' -e 's/^CodeName=.*/CodeName=Dodge/' "$root/application.ini" > "$root/browser/application.ini"
+# Dodge's own name and settings folder, away from any Firefox. Websites are still told "Firefox" (UAName): it is what the engine is, and
+# Google and others need to know it.
+sed -e 's/^Vendor=.*/Vendor=Dodge/' -e 's/^Name=.*/Name=Dodge\nUAName=Firefox/' -e 's/^CodeName=.*/CodeName=Dodge/' "$root/application.ini" > "$root/browser/application.ini"
+grep -q '^UAName=Firefox$' "$root/browser/application.ini"
 # Mozilla's archives, without the fox. They come back as ordinary ones: Mozilla's special order of files could not be added to,
 # and Dodge's own part goes in later.
 for part in . browser; do
